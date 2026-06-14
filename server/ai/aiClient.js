@@ -13,7 +13,7 @@ function getProvider() {
 
 export const aiClient = {
   chat: (params) => getProvider().chat(params),
-  stream: (params, res) => getProvider().stream(params, res),
+  stream: (params) => getProvider().stream(params),
   isReal: () => {
     const p = process.env.AI_PROVIDER;
     return (p === 'openai' && !!process.env.OPENAI_API_KEY) ||

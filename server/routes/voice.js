@@ -22,24 +22,30 @@ router.post('/tts', async (req, res, next) => {
       return res.status(400).json({ error: 'Text parameter is required' });
     }
 
-    const openai = getOpenAIClient();
-    if (!openai || process.env.ENABLE_VOICE !== 'true') {
-      logger.info('TTS falling back to browser SpeechSynthesis (Demo Mode)');
-      return res.json({ fallback: true });
+    const hasOpenAI = process.env.OPENAI_API_KEY && process.env.TTS_PROVIDER === 'openai' && process.env.ENABLE_VOICE === 'true';
+    if (hasOpenAI) {
+      try {
+        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+        const mp3 = await openai.audio.speech.create({
+          model: 'tts-1',
+          voice: ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'].includes(voice) ? voice : 'alloy',
+          input: text,
+          speed: Math.max(0.25, Math.min(4.0, parseFloat(speed) || 1.0)),
+          response_format: 'mp3'
+        });
+
+        const buffer = Buffer.from(await mp3.arrayBuffer());
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Content-Length', buffer.length);
+        return res.send(buffer);
+      } catch (err) {
+        logger.error('[TTS] OpenAI error:', err.message);
+        // Fall through to fallback
+      }
     }
 
-    logger.info(`Generating TTS audio using OpenAI for text length: ${text.length}`);
-    const response = await openai.audio.speech.create({
-      model: 'tts-1',
-      voice: ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'].includes(voice) ? voice : 'alloy',
-      input: text,
-      speed: parseFloat(speed) || 1.0,
-      response_format: 'mp3'
-    });
-
-    const buffer = Buffer.from(await response.arrayBuffer());
-    res.setHeader('Content-Type', 'audio/mpeg');
-    return res.send(buffer);
+    logger.info('TTS falling back to browser SpeechSynthesis (Demo Mode)');
+    return res.json({ fallback: true });
   } catch (err) {
     logger.error('Error during TTS generation. Falling back to browser SpeechSynthesis...', err);
     return res.json({ fallback: true });

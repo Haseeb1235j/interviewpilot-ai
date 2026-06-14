@@ -152,10 +152,22 @@ router.post('/chat', async (req, res, next) => {
     const fullMessages = [sysMsg, ...messages];
 
     if (stream) {
-      if (!aiClient.isReal()) {
-        return res.json(mockProvider.getJSON({ endpoint: 'chat', messages }));
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      res.flushHeaders();
+
+      try {
+        for await (const chunk of aiClient.stream({ messages: fullMessages })) {
+          res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
+        }
+        res.write('data: [DONE]\n\n');
+      } catch (err) {
+        logger.error('Error in SSE chat stream:', err);
+        res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
+      } finally {
+        res.end();
       }
-      return aiClient.stream({ messages: fullMessages }, res);
     } else {
       logger.info('Sending non-streaming chat request to real AI...');
       const response = await aiClient.chat({ messages: fullMessages });

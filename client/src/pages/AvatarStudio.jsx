@@ -23,6 +23,7 @@ import { useVoice } from '../hooks/useVoice.js';
 import AvatarCanvas from '../components/avatar/AvatarCanvas.jsx';
 import StreamingText from '../components/ui/StreamingText.jsx';
 import AIStatusBadge from '../components/ui/AIStatusBadge.jsx';
+import EthicsWarning from '../components/ui/EthicsWarning.jsx';
 
 export default function AvatarStudio() {
   const store = useInterviewStore();
@@ -116,13 +117,7 @@ export default function AvatarStudio() {
     <div className="w-full h-full flex flex-col space-y-4 pb-12">
       
       {/* ⚠️ Mandatory TOP Avatar Ethics Banner */}
-      <div className="w-full bg-amber-500/10 border border-amber-500/20 rounded-xl p-3.5 flex items-start space-x-3 text-amber-300">
-        <ShieldAlert className="w-5 h-5 flex-shrink-0 text-amber-400 animate-pulse mt-0.5" />
-        <div className="text-xs leading-normal">
-          <span className="font-bold block uppercase tracking-wider">⚠️ PRACTICE MODE ONLY</span>
-          This avatar is for interview preparation only. Never use AI avatars to impersonate yourself or deceive interviewers in real job interviews.
-        </div>
-      </div>
+      <EthicsWarning />
 
       {/* 1. Consent modal overlay for custom photo */}
       {showConsent && (

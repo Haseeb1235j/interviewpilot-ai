@@ -58,11 +58,10 @@ export const anthropicProvider = {
     };
   },
 
-  stream: async (params, res) => {
+  stream: async function* (params) {
     const client = getClient();
     if (!client) {
-      res.status(500).json({ error: 'Anthropic API key not configured' });
-      return;
+      throw new Error('Anthropic API key not configured');
     }
 
     const { system, messages } = formatMessages(params.messages);
@@ -72,32 +71,19 @@ export const anthropicProvider = {
 
     logger.info(`Starting Anthropic response stream using model: ${model}`);
 
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
+    const stream = await client.messages.create({
+      model,
+      max_tokens,
+      system,
+      messages,
+      temperature,
+      stream: true
+    });
 
-    try {
-      const stream = await client.messages.create({
-        model,
-        max_tokens,
-        system,
-        messages,
-        temperature,
-        stream: true
-      });
-
-      for await (const chunk of stream) {
-        if (chunk.type === 'content_block_delta' && chunk.delta?.text) {
-          res.write(`data: ${JSON.stringify({ chunk: chunk.delta.text })}\n\n`);
-        }
+    for await (const chunk of stream) {
+      if (chunk.type === 'content_block_delta' && chunk.delta?.text) {
+        yield chunk.delta.text;
       }
-
-      res.write('data: [DONE]\n\n');
-      res.end();
-    } catch (err) {
-      logger.error('Error in Anthropic stream:', err);
-      res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
-      res.end();
     }
   }
 };

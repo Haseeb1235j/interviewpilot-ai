@@ -252,35 +252,15 @@ export const mockProvider = {
     };
   },
 
-  stream: async (params, res) => {
+  stream: async function* (params) {
     const responseObject = mockProvider.getJSON(params);
-
-    // Stream simulation: Write character-by-character
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-
     const jsonString = JSON.stringify(responseObject);
     const chunkSize = 5; // Send 5 characters at a time
-    let index = 0;
 
-    const interval = setInterval(() => {
-      if (index >= jsonString.length) {
-        res.write('data: [DONE]\n\n');
-        clearInterval(interval);
-        res.end();
-        return;
-      }
-      
-      const chunk = jsonString.slice(index, index + chunkSize);
-      index += chunkSize;
-      
-      res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
-    }, 30);
-
-    res.on('close', () => {
-      clearInterval(interval);
-    });
+    for (let index = 0; index < jsonString.length; index += chunkSize) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      yield jsonString.slice(index, index + chunkSize);
+    }
   }
 };
 

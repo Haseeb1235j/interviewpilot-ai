@@ -39,11 +39,10 @@ export const openaiProvider = {
     };
   },
 
-  stream: async (params, res) => {
+  stream: async function* (params) {
     const client = getClient();
     if (!client) {
-      res.status(500).json({ error: 'OpenAI API key not configured' });
-      return;
+      throw new Error('OpenAI API key not configured');
     }
 
     const model = process.env.AI_MODEL || 'gpt-4o';
@@ -52,32 +51,19 @@ export const openaiProvider = {
 
     logger.info(`Starting OpenAI response stream using model: ${model}`);
 
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
+    const stream = await client.chat.completions.create({
+      model,
+      messages: params.messages,
+      temperature,
+      max_tokens,
+      stream: true
+    });
 
-    try {
-      const stream = await client.chat.completions.create({
-        model,
-        messages: params.messages,
-        temperature,
-        max_tokens,
-        stream: true
-      });
-
-      for await (const chunk of stream) {
-        const text = chunk.choices[0]?.delta?.content || '';
-        if (text) {
-          res.write(`data: ${JSON.stringify({ chunk: text })}\n\n`);
-        }
+    for await (const chunk of stream) {
+      const text = chunk.choices[0]?.delta?.content || '';
+      if (text) {
+        yield text;
       }
-
-      res.write('data: [DONE]\n\n');
-      res.end();
-    } catch (err) {
-      logger.error('Error in OpenAI stream:', err);
-      res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
-      res.end();
     }
   }
 };

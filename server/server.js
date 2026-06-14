@@ -18,20 +18,18 @@ dotenv.config();
 const app = express();
 
 // Set security headers with Helmet
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173')
+  .split(',')
+  .map(o => o.trim());
+
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: false // Disable CSP for easy dev, configure strictly in production
 }));
 
-const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-const allowedOrigins = [
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  clientUrl
-].filter(Boolean);
-
-app.use(cors({ 
+app.use(cors({
   origin: (origin, callback) => {
+    // allow requests with no origin (e.g. curl, Postman, mobile)
     if (!origin) return callback(null, true);
     if (
       allowedOrigins.includes(origin) || 
@@ -40,7 +38,7 @@ app.use(cors({
     ) {
       return callback(null, true);
     }
-    return callback(new Error('Not allowed by CORS'));
+    callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true
 }));

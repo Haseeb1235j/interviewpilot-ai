@@ -1,4 +1,6 @@
-import mammoth from 'mammoth';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const mammoth = require('mammoth');
 
 export async function parseDocx(buffer) {
   try {
