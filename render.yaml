@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: interviewpilot-ai
+    env: node
+    plan: free
+    buildCommand: npm run install-all && npm run build-all
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: AI_PROVIDER
+        value: mock # Fallback to mock provider in public demo
+      - key: ENABLE_VOICE
+        value: "true"
+      - key: ENABLE_AVATAR
+        value: "true"
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: RATE_LIMIT_MAX
+        value: "60"
+      - key: OPENAI_API_KEY
+        sync: false # Set in Render Dashboard settings to unlock OpenAI
+      - key: ANTHROPIC_API_KEY
+        sync: false # Set in Render Dashboard settings to unlock Anthropic

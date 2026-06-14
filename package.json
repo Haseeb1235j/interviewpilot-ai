@@ -1,0 +1,20 @@
+{
+  "name": "interview-pilot-app",
+  "version": "3.0.0",
+  "description": "Full-Stack AI Interview Preparation Platform",
+  "main": "server/server.js",
+  "type": "module",
+  "scripts": {
+    "install-client": "npm install --prefix client",
+    "install-server": "npm install --prefix server",
+    "install-all": "npm run install-server && npm run install-client",
+    "build-client": "npm run build --prefix client",
+    "build-all": "npm run build-client",
+    "start": "node server/server.js",
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\""
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
